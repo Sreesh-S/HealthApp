@@ -1,0 +1,380 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load report_filters %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/report_history.css' %}">
+
+<!-- Floating Background Orbs -->
+<div class="floating-orb orb-1"></div>
+<div class="floating-orb orb-2"></div>
+<div class="floating-orb orb-3"></div>
+
+<!-- Theme Toggle Button -->
+<button class="theme-toggle" id="themeToggle" style="display:none; pointer-events:none; visibility:hidden;">
+    <i class="fas fa-moon"></i>
+</button>
+
+<div class="container">
+    <!-- Header Section -->
+    <header class="header">
+        <div class="header-icon">
+            <i class="fas fa-file-medical-alt"></i>
+        </div>
+        <h1>Medical Reports Dashboard</h1>
+        <p>View Your Medical Report Analytics and History</p>
+    </header>
+
+    
+
+    <!-- Main Content Layout -->
+    <div class="main-layout">
+        <!-- Top Section: Summary and Charts -->
+        <div class="top-section">
+            <!-- Summary Card -->
+            <div class="summary-container">
+                <div class="glass-card">
+                    <div class="card-header success">
+                        <div class="card-header-content">
+                            <div class="card-header-icon">
+                                <i class="fas fa-chart-pie"></i>
+                            </div>
+                            <h2>Summary (Averages of Last 5 Reports)</h2>
+                        </div>
+                    </div>
+                    <div class="summary-grid" id="summaryGrid">
+                        {% for item in summary_data %}
+                        <div class="summary-item" data-field="{{ item.field }}">
+                            <div class="summary-icon {{ item.field }}">
+                                <i class="fas fa-{{ item.icon }}"></i>
+                            </div>
+                            <div class="summary-content">
+                                <h3>{{ item.label }}</h3>
+                                <p>{{ item.value|floatformat:2 }} {{ item.unit }}</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Container -->
+            <div class="charts-container">
+                <div class="glass-card">
+                    <div class="card-header">
+                        <div class="card-header-content">
+                            <div class="card-header-icon">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            <h2>Latest Health Parameters</h2>
+                        </div>
+                    </div>
+                    <div class="charts-grid">
+                        {% for field, info in chart_fields.items %}
+                        <div class="chart-card">
+                            <h4>{{ info.label }} ({{ info.unit }})</h4>
+                            <div class="chart-container">
+                                <canvas id="chart_{{ field }}" class="chart-canvas"></canvas>
+                            </div>
+                            <div id="lbl_{{ field }}" class="chart-label"></div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Section: Reports Table -->
+        <div class="bottom-section">
+            <div class="reports-container">
+                <div class="glass-card">
+                    <div class="card-header">
+                        <div class="card-header-content">
+                            <div class="card-header-icon">
+                                <i class="fas fa-history"></i>
+                            </div>
+                            <h2>Report History</h2>
+                        </div>
+                    </div>
+                    <div class="reports-content">
+                        <div class="controls">
+                            <button id="downloadPredCsv" class="btn">
+                                <i class="fas fa-download"></i> Download Predictions CSV
+                            </button>
+                            <a href="{% url 'upload_report' %}" class="btn primary">
+                                <i class="fas fa-plus"></i> Upload New Report
+                            </a>
+                        </div>
+                        
+                        <div class="table-container">
+                            <table class="reports-table" aria-label="All reports table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        {% for field, info in table_fields.items %}
+                                        <th>{{ info.label }}</th>
+                                        {% endfor %}
+                                        <th>Prediction</th>
+                                        <th>Download</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% if reports %}
+                                        {% for rep in reports %}
+                                            <tr>
+                                                <td>{{ rep.uploaded_at|date:"Y-m-d H:i" }}</td>
+                                                {% for field, info in table_fields.items %}
+                                                <td>{{ rep|get_item:field|default:"-" }}</td>
+                                                {% endfor %}
+                                                <td>
+                                                    {% if rep.prediction %}
+                                                        {{ rep.prediction }}
+                                                    {% else %}
+                                                        -
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    <button class="file-btn download-row" data-id="{{ rep.id }}"
+                                                            {% for field, info in table_fields.items %}
+                                                            data-{{ field }}="{{ rep|get_item:field|default_if_none:"" }}"
+                                                            {% endfor %}
+                                                            data-prediction="{{ rep.prediction|default_if_none:"" }}">
+                                                            <i class="fas fa-download"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    {% else %}
+                                        <tr>
+                                            <td colspan="{{ table_fields|length|add:3 }}" class="no-data">
+                                                No reports yet. Upload a report to populate history and charts.
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const chart_fields = JSON.parse('{{ chart_fields_json|escapejs }}');
+const table_fields = JSON.parse('{{ table_fields_json|escapejs }}');
+console.log("table_fields:", table_fields);
+</script>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    // Theme Toggle Functionality
+    const themeToggle = document.getElementById('themeToggle');
+    const htmlElement = document.documentElement;
+    
+    // Check for saved theme preference or default to light
+    const currentTheme = localStorage.getItem('theme') || 'light';
+    htmlElement.setAttribute('data-theme', currentTheme);
+    
+    // Update icon based on current theme
+    updateThemeIcon(currentTheme);
+    
+    themeToggle.addEventListener('click', function() {
+        // Get current theme
+        const currentTheme = htmlElement.getAttribute('data-theme');
+        
+        // Determine new theme
+        const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+        
+        // Apply new theme
+        htmlElement.setAttribute('data-theme', newTheme);
+        
+        // Save theme preference
+        localStorage.setItem('theme', newTheme);
+        
+        // Update icon
+        updateThemeIcon(newTheme);
+    });
+    
+    function updateThemeIcon(theme) {
+        const icon = themeToggle.querySelector('i');
+        if (theme === 'light') {
+            icon.className = 'fas fa-moon';
+        } else {
+            icon.className = 'fas fa-sun';
+        }
+    }
+    
+    // Fix for duplicate summary items
+    document.addEventListener('DOMContentLoaded', function() {
+        const summaryGrid = document.getElementById('summaryGrid');
+        const summaryItems = summaryGrid.querySelectorAll('.summary-item');
+        const seenFields = new Set();
+        
+        summaryItems.forEach(item => {
+            const field = item.getAttribute('data-field');
+            if (seenFields.has(field)) {
+                item.remove();
+            } else {
+                seenFields.add(field);
+            }
+        });
+    });
+    
+    // Chart.js code
+    const reports_json = '{{ reports_json|escapejs }}';
+    const reports_all = JSON.parse(reports_json);
+
+    const latest = reports_all[0] || {};
+
+    function latestOf(field) {
+      const v = latest[field];
+      return (v !== null && v !== undefined && v !== "") ? Number(v) : 0;
+    }
+
+    const ranges = {
+      hemoglobin: { min: 13, max: 17, unit: 'g/dL', maxDisplay: 20 },
+      rbc:       { min: 4.5, max: 5.9, unit: '', maxDisplay: 8 },
+      wbc:       { min: 4000, max: 11000, unit: '/µL', maxDisplay: 20000 },
+      platelets: { min: 150000, max: 450000, unit: '/µL', maxDisplay: 600000 },
+      cholesterol:{ min: 0, max: 200, unit: 'mg/dL', maxDisplay: 300 },
+      blood_sugar:{ min: 70, max: 140, unit: 'mg/dL', maxDisplay: 300 }
+    };
+
+    function createDoughnut(canvasId, latestValue, key) {
+      const ctx = document.getElementById(canvasId);
+      if (!ctx) return null;
+
+      const rng = ranges[key];
+      const max = rng ? rng.maxDisplay : (latestValue * 2 || 100);
+      let remainder = Math.max(max - latestValue, 0.01);
+
+      let isRisk = false;
+      if (rng) {
+        if (latestValue === 0) { isRisk = false; }
+        else isRisk = (latestValue < rng.min || latestValue > rng.max);
+      }
+      const color = isRisk ? '#ef4444' : '#10b981';
+      const data = [latestValue, remainder];
+
+      const chart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Latest', ''],
+          datasets: [{
+            data: data,
+            backgroundColor: [color, '#e6eefc'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          cutout: '60%',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  if (context.dataIndex === 0) {
+                    return context.label + ': ' + Number(latestValue).toLocaleString() + ' ' + (rng ? rng.unit : '');
+                  }
+                  return '';
+                }
+              }
+            }
+          }
+        }
+      });
+
+      return { chart, isRisk };
+    }
+
+    function updateLabel(elementId, latest, key, chartObj) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const rng = ranges[key];
+      let status = 'No data';
+      if (latest === 0) {
+        status = 'No recent data';
+      } else {
+        if (rng && latest < rng.min) status = '⚠️ Low';
+        else if (rng && latest > rng.max) status = '⚠️ High';
+        else status = '✅ Normal';
+      }
+      el.textContent = `${latest.toLocaleString()} ${rng ? rng.unit : ''} — ${status}`;
+    }
+
+    // Create charts dynamically based on chart_fields
+    Object.keys(chart_fields).forEach(field => {
+      let latestValue = latestOf(field);
+      let precision = 2; // Default precision
+
+      // Adjust precision for specific fields
+      if (['wbc', 'platelets'].includes(field)) {
+        precision = 0;
+      } else if (['rbc'].includes(field)) {
+        precision = 1; // Assuming 1 decimal for RBC
+      }
+
+      const latestRounded = Number(latestValue.toFixed(precision));
+      const canvasId = `chart_${field.replace('-', '_')}`;
+      const labelId = `lbl_${field.replace('-', '_')}`;
+      const chartObj = createDoughnut(canvasId, latestRounded, field);
+      updateLabel(labelId, latestRounded, field, chartObj);
+    });
+
+    // CSV Download functionality
+    document.getElementById('downloadPredCsv')?.addEventListener('click', function() {
+      if (!reports_all || reports_all.length === 0) {
+        alert('No reports to export.');
+        return;
+      }
+      const headers = ['id','uploaded_at'].concat(Object.keys(table_fields), ['prediction']);
+      const rows = reports_all.map(r => [
+        r.id,
+        r.uploaded_at,
+        ...Object.keys(table_fields).map(field => r[field] === null ? '' : r[field]),
+        r.prediction ? r.prediction.replace(/"/g,'""') : ''
+      ]);
+
+      const csv = [headers.join(',')].concat(rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(','))).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'predicted_reports_all.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    // Per-row download
+    document.querySelectorAll('.download-row').forEach(btn => {
+      btn.addEventListener('click', function(){
+        const id = this.dataset.id;
+        const headers = ['id','uploaded_at'].concat(Object.keys(table_fields), ['prediction']);
+        const rowData = [
+          `"${id}"`,
+          `"${this.closest('tr').querySelector('td').textContent.trim()}"`,
+          ...Object.keys(table_fields).map(field => `"${this.dataset[field] || ''}"`),
+          `"${(this.dataset.prediction || '').replace(/"/g,'""')}"`
+        ];
+        const csv = [headers.join(','), rowData.join(',')].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `predicted_report_${id}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+    });
+</script>
+
+{% endblock %}

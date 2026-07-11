@@ -1,0 +1,152 @@
+{% extends 'admin_base.html' %}
+{% load static %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/report_result.css' %}">
+
+<div class="floating-orb orb-1"></div>
+<div class="floating-orb orb-2"></div>
+<div class="floating-orb orb-3"></div>
+
+<div class="container results-wrapper">
+
+    <!-- Header Section -->
+    <div class="header">
+        <div class="header-icon">
+            <i class="fas fa-file-medical-alt"></i>
+        </div>
+        <h1>Report Analysis Results</h1>
+        <p>Comprehensive breakdown of your medical report data</p>
+    </div>
+
+    <!-- Report Summary Card -->
+    <div class="glass-card results-card">
+        <div class="card-header">
+            <div class="card-header-content">
+                <div class="card-header-icon">
+                    <i class="fas fa-info-circle"></i>
+                </div>
+                <h2>Report Summary</h2>
+            </div>
+        </div>
+        <div class="table-container">
+            <table class="results-table">
+                <tbody>
+                    <tr>
+                        <td><strong>Uploaded Date</strong></td>
+                        <td>{{ uploaded_at|date:"F j, Y, g:i A" }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Prediction</strong></td>
+                        <td>
+                            <span class="badge" style="background: linear-gradient(135deg,#dc3545,#fd7e14); font-size:1.1rem;">
+                                {{ extracted.Prediction }}
+                            </span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Extracted Report Values -->
+    <div class="glass-card results-card">
+        <div class="card-header">
+            <div class="card-header-content">
+                <div class="card-header-icon">
+                    <i class="fas fa-notes-medical"></i>
+                </div>
+                <h2>Extracted Report Values</h2>
+            </div>
+        </div>
+
+        {% if field_data %}
+        <div class="table-container">
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>Parameter</th>
+                        <th>Value</th>
+                        <th>Unit</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for field in field_data %}
+                    <tr>
+                        <td>{{ field.key }}</td>
+                        <td><span class="badge">{{ field.value }}</span></td>
+                        <td>{{ field.unit }}</td>
+                        <td>
+                            {% if field.status == "normal" %}
+                                <span class="status-badge normal">Normal</span>
+                            {% elif field.status == "abnormal" %}
+                                <span class="status-badge abnormal">Abnormal</span>
+                            {% else %}
+                                <span class="status-badge unknown">N/A</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="no-results">
+            <div class="no-results-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <p>No values detected from the uploaded report.</p>
+            <p class="no-results-subtext">Please try uploading a clearer image or a different file format.</p>
+        </div>
+        {% endif %}
+
+        <div class="action-buttons">
+            <a href="{% url 'admin_dashboard' %}" class="btn-primary">
+                <i class="fas fa-arrow-left"></i> Back to Admin Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Information Cards -->
+    <div class="info-grid">
+        <div class="glass-card info-card">
+            <div class="info-icon accuracy">
+                <i class="fas fa-bullseye"></i>
+            </div>
+            <h3>High Accuracy</h3>
+            <p>Our AI extracts data with 98.5% accuracy, ensuring reliable results for your medical reports</p>
+        </div>
+        <div class="glass-card info-card">
+            <div class="info-icon comprehensive">
+                <i class="fas fa-list-alt"></i>
+            </div>
+            <h3>Comprehensive Analysis</h3>
+            <p>We analyze over 200 different parameters to provide a complete overview of your health</p>
+        </div>
+        <div class="glass-card info-card">
+            <div class="info-icon secure">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <h3>Secure & Private</h3>
+            <p>Your medical data is encrypted and stored securely with HIPAA-compliant protocols</p>
+        </div>
+    </div>
+</div>
+
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+</style>
+
+<script>
+document.addEventListener('mousemove', (e) => {
+    const orbs = document.querySelectorAll('.floating-orb');
+    orbs.forEach((orb, index) => {
+        const speed = (index + 1) * 0.0001;
+        const x = e.clientX * speed;
+        const y = e.clientY * speed;
+        orb.style.transform = `translate(${x}px, ${y}px)`;
+    });
+});
+</script>
+
+{% endblock %}

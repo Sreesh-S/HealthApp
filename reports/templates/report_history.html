@@ -1,0 +1,980 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load report_filters %}
+{% block content %}
+
+<!-- Floating Background Orbs -->
+<div class="floating-orb orb-1"></div>
+<div class="floating-orb orb-2"></div>
+<div class="floating-orb orb-3"></div>
+
+<!-- Theme Toggle Button -->
+<button class="theme-toggle" id="themeToggle">
+    <i class="fas fa-moon"></i>
+</button>
+
+<div class="container">
+    <!-- Header Section -->
+    <header class="header">
+        <div class="header-icon">
+            <i class="fas fa-file-medical-alt"></i>
+        </div>
+        <h1>Medical Reports Dashboard</h1>
+        <p>View Your Medical Report Analytics and History</p>
+    </header>
+
+    
+
+    <!-- Main Content Layout -->
+    <div class="main-layout">
+        <!-- Top Section: Summary and Charts -->
+        <div class="top-section">
+            <!-- Summary Card -->
+            <div class="summary-container">
+                <div class="glass-card">
+                    <div class="card-header success">
+                        <div class="card-header-content">
+                            <div class="card-header-icon">
+                                <i class="fas fa-chart-pie"></i>
+                            </div>
+                            <h2>Summary (Averages of Last 5 Reports)</h2>
+                        </div>
+                    </div>
+                    <div class="summary-grid">
+                        {% for field, info in summary_fields.items %}
+                        <div class="summary-item">
+                            <div class="summary-icon {{ field }}">
+                                <i class="fas fa-{{ info.icon }}"></i>
+                            </div>
+                            <div class="summary-content">
+                                <h3>{{ info.label }}</h3>
+                                <p>{{ avg|get_item:field|default:0|floatformat:2 }} {{ info.unit }}</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Container -->
+            <div class="charts-container">
+                <div class="glass-card">
+                    <div class="card-header">
+                        <div class="card-header-content">
+                            <div class="card-header-icon">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            <h2>Health Parameters (Last 5 Reports)</h2>
+                        </div>
+                    </div>
+                    <div class="charts-grid">
+                        {% for field, info in chart_fields.items %}
+                        <div class="chart-card">
+                            <h4>{{ info.label }} ({{ info.unit }})</h4>
+                            <div class="chart-container">
+                                <canvas id="chart_{{ field }}" class="chart-canvas"></canvas>
+                            </div>
+                            <div id="lbl_{{ field }}" class="chart-label"></div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Section: Reports Table -->
+        <div class="bottom-section">
+            <div class="reports-container">
+                <div class="glass-card">
+                    <div class="card-header">
+                        <div class="card-header-content">
+                            <div class="card-header-icon">
+                                <i class="fas fa-history"></i>
+                            </div>
+                            <h2>Report History</h2>
+                        </div>
+                    </div>
+                    <div class="reports-content">
+                        <div class="controls">
+                            <button id="downloadPredCsv" class="btn">
+                                <i class="fas fa-download"></i> Download Predictions CSV
+                            </button>
+                            <a href="{% url 'upload_report' %}" class="btn primary">
+                                <i class="fas fa-plus"></i> Upload New Report
+                            </a>
+                        </div>
+                        
+                        <div class="table-container">
+                            <table class="reports-table" aria-label="All reports table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        {% for field, info in table_fields.items %}
+                                        <th>{{ info.label }}</th>
+                                        {% endfor %}
+                                        <th>Prediction</th>
+                                        <th>Download</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% if reports %}
+                                        {% for rep in reports %}
+                                            <tr>
+                                                <td>{{ rep.uploaded_at|date:"Y-m-d H:i" }}</td>
+                                                {% for field, info in table_fields.items %}
+                                                <td>{{ rep|get_item:field|default:"-" }}</td>
+                                                {% endfor %}
+                                                <td>
+                                                    {% if rep.prediction %}
+                                                        {{ rep.prediction }}
+                                                    {% else %}
+                                                        -
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    <button class="file-btn download-row" data-id="{{ rep.id }}"
+                                                            {% for field, info in table_fields.items %}
+                                                            data-{{ field }}="{{ rep|get_item:field|default_if_none:"" }}"
+                                                            {% endfor %}
+                                                            data-prediction="{{ rep.prediction|default_if_none:"" }}">
+                                                            <i class="fas fa-download"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    {% else %}
+                                        <tr>
+                                            <td colspan="{{ table_fields|length|add:3 }}" class="no-data">
+                                                No reports yet. Upload a report to populate history and charts.
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const chart_fields = JSON.parse('{{ chart_fields_json|escapejs }}');
+const table_fields = JSON.parse('{{ table_fields_json|escapejs }}');
+</script>
+
+<style>
+    /* Import Google Fonts */
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+    
+    /* CSS Variables - Light Theme (Default) */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #007bff 0%, #0056b3 25%, #6f42c1 50%, #e83e8c 75%, #fd7e14 100%);
+        --secondary-gradient: linear-gradient(135deg, #007bff 0%, #6f42c1 100%);
+        --success-gradient: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        --danger-gradient: linear-gradient(135deg, #e83e8c 0%, #fd7e14 100%);
+        --glass-bg: rgba(255, 255, 255, 0.15);
+        --glass-border: rgba(255, 255, 255, 0.2);
+        --shadow-light: 0 8px 32px rgba(31, 38, 135, 0.37);
+        --shadow-heavy: 0 20px 60px rgba(0, 0, 0, 0.3);
+        --text-primary: #2d3748;
+        --text-secondary: #718096;
+        --background: linear-gradient(135deg, #007bff 0%, #0056b3 25%, #6f42c1 50%, #e83e8c 75%, #fd7e14 100%);
+        --card-bg: rgba(255, 255, 255, 0.95);
+        --card-text: #2d3748;
+        --border-radius: 20px;
+        --table-header-bg: linear-gradient(90deg, #1e3a8a, #3b82f6);
+        --table-header-text: #ffffff;
+        --table-row-bg: rgba(255, 255, 255, 0.8);
+        --table-row-hover: rgba(255, 255, 255, 0.95);
+        --table-border: rgba(0, 0, 0, 0.1);
+        --table-text: #2d3748;
+        --nav-bg: rgba(255, 255, 255, 0.2);
+    }
+    
+    /* Dark Theme Variables */
+    [data-theme="dark"] {
+        --primary-gradient: linear-gradient(135deg, #1a1a2e 0%, #16213e 25%, #0f3460 50%, #533483 75%, #7209b7 100%);
+        --secondary-gradient: linear-gradient(135deg, #2d3561 0%, #533483 100%);
+        --success-gradient: linear-gradient(135deg, #06ffa5 0%, #3282b8 100%);
+        --danger-gradient: linear-gradient(135deg, #ff006e 0%, #8338ec 100%);
+        --glass-bg: rgba(26, 26, 46, 0.25);
+        --glass-border: rgba(255, 255, 255, 0.1);
+        --shadow-light: 0 8px 32px rgba(0, 0, 0, 0.5);
+        --shadow-heavy: 0 20px 60px rgba(0, 0, 0, 0.7);
+        --text-primary: #e0e0e0;
+        --text-secondary: #b0b0b0;
+        --background: linear-gradient(135deg, #1a1a2e 0%, #16213e 25%, #0f3460 50%, #533483 75%, #7209b7 100%);
+        --card-bg: rgba(45, 53, 97, 0.3);
+        --card-text: #e0e0e0;
+        --table-header-bg: linear-gradient(90deg, #0f3460, #533483);
+        --table-header-text: #e0e0e0;
+        --table-row-bg: rgba(45, 53, 97, 0.5);
+        --table-row-hover: rgba(45, 53, 97, 0.7);
+        --table-border: rgba(255, 255, 255, 0.1);
+        --table-text: #e0e0e0;
+        --nav-bg: rgba(26, 26, 46, 0.3);
+    }
+    
+    /* Body Styles */
+    body {
+        font-family: 'Poppins', sans-serif;
+        background: var(--background);
+        min-height: 100vh;
+        position: relative;
+        overflow-x: hidden;
+        margin: 0;
+        padding: 0;
+        transition: background 0.3s ease;
+    }
+    
+    /* Animated Background Elements */
+    body::before {
+        content: '';
+        position: fixed;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+        background-size: 50px 50px;
+        animation: backgroundMove 20s linear infinite;
+        z-index: -1;
+    }
+    
+    [data-theme="dark"] body::before {
+        background: radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1px);
+    }
+    
+    @keyframes backgroundMove {
+        0% { transform: translate(0, 0); }
+        100% { transform: translate(50px, 50px); }
+    }
+    
+    /* Theme Toggle Button */
+    .theme-toggle {
+        position: fixed;
+        top: 60px;
+        right: 20px;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: var(--secondary-gradient);
+        border: none;
+        color: white;
+        font-size: 1.2rem;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: var(--shadow-light);
+        z-index: 1000;
+        transition: all 0.3s ease;
+    }
+    
+    .theme-toggle:hover {
+        transform: scale(1.1);
+    }
+    
+    /* Floating Orbs */
+    .floating-orb {
+        position: fixed;
+        border-radius: 50%;
+        background: linear-gradient(45deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+        backdrop-filter: blur(10px);
+        animation: float 6s ease-in-out infinite;
+        z-index: -1;
+    }
+    
+    [data-theme="dark"] .floating-orb {
+        background: linear-gradient(45deg, rgba(83, 52, 131, 0.2), rgba(114, 9, 183, 0.1));
+    }
+    
+    .orb-1 {
+        width: 100px;
+        height: 100px;
+        top: 10%;
+        left: 10%;
+        animation-delay: 0s;
+    }
+    
+    .orb-2 {
+        width: 150px;
+        height: 150px;
+        top: 60%;
+        right: 10%;
+        animation-delay: 2s;
+    }
+    
+    .orb-3 {
+        width: 80px;
+        height: 80px;
+        bottom: 20%;
+        left: 20%;
+        animation-delay: 4s;
+    }
+    
+    @keyframes float {
+        0%, 100% { transform: translateY(0px) rotate(0deg); }
+        33% { transform: translateY(-20px) rotate(120deg); }
+        66% { transform: translateY(10px) rotate(240deg); }
+    }
+    
+    /* Container */
+    .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 2rem;
+        position: relative;
+        z-index: 1;
+    }
+    
+    /* Header Styles */
+    .header {
+        text-align: center;
+        margin-bottom: 2rem;
+        position: relative;
+    }
+    
+    .header-icon {
+        width: 120px;
+        height: 120px;
+        margin: 0 auto 2rem;
+        background: var(--secondary-gradient);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: var(--shadow-heavy);
+        animation: pulse 3s ease-in-out infinite;
+        position: relative;
+    }
+    
+    .header-icon::before {
+        content: '';
+        position: absolute;
+        width: 140px;
+        height: 140px;
+        border: 3px solid rgba(255,255,255,0.3);
+        border-radius: 50%;
+        animation: rotate 10s linear infinite;
+    }
+    
+    [data-theme="dark"] .header-icon::before {
+        border-color: rgba(255,255,255,0.1);
+    }
+    
+    .header-icon i {
+        font-size: 3rem;
+        color: white;
+        z-index: 2;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+    }
+    
+    @keyframes rotate {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    .header h1 {
+        font-size: 3.5rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #fff 0%, #f0f8ff 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 1rem;
+        text-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    
+    [data-theme="dark"] .header h1 {
+        background: linear-gradient(135deg, #e0e0e0 0%, #ffffff 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .header p {
+        font-size: 1.3rem;
+        color: rgba(255,255,255,0.9);
+        font-weight: 300;
+    }
+    
+    [data-theme="dark"] .header p {
+        color: rgba(255,255,255,0.7);
+    }
+    
+   
+    
+    /* Main Layout */
+    .main-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+    }
+    
+    /* Top Section */
+    .top-section {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+    }
+    
+    /* Bottom Section */
+    .bottom-section {
+        width: 100%;
+    }
+    
+    /* Glass Card Base */
+    .glass-card {
+        background: var(--glass-bg);
+        backdrop-filter: blur(25px);
+        border: 1px solid var(--glass-border);
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow-light);
+        overflow: hidden;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        position: relative;
+        height: 100%;
+    }
+    
+    .glass-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    }
+    
+    [data-theme="dark"] .glass-card::before {
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    }
+    
+    .glass-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-heavy);
+    }
+    
+    /* Card Headers */
+    .card-header {
+        padding: 1.5rem;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .card-header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: var(--secondary-gradient);
+        z-index: -1;
+    }
+    
+    .card-header.success::before {
+        background: var(--success-gradient);
+    }
+    
+    .card-header-content {
+        display: flex;
+        align-items: center;
+        position: relative;
+        z-index: 2;
+    }
+    
+    .card-header-icon {
+        width: 50px;
+        height: 50px;
+        background: rgba(255,255,255,0.2);
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 1.5rem;
+        backdrop-filter: blur(10px);
+    }
+    
+    [data-theme="dark"] .card-header-icon {
+        background: rgba(255,255,255,0.1);
+    }
+    
+    .card-header-icon i {
+        font-size: 1.5rem;
+        color: white;
+    }
+    
+    .card-header h2 {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: white;
+        margin: 0;
+    }
+    
+    /* Reports Content */
+    .reports-content {
+        padding: 1.5rem;
+    }
+    
+    .controls {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 1.5rem;
+        gap: 1rem;
+    }
+    
+    .btn {
+        padding: 0.8rem 1.5rem;
+        border: none;
+        border-radius: 10px;
+        background: var(--secondary-gradient);
+        color: white;
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+    
+    .btn.primary {
+        background: var(--success-gradient);
+    }
+    
+    .btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+    }
+    
+    /* Table Container */
+    .table-container {
+        overflow-x: auto;
+        max-height: 400px;
+        overflow-y: auto;
+        border-radius: 10px;
+    }
+    
+    .reports-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 1rem;
+    }
+    
+    .reports-table th, 
+    .reports-table td {
+        padding: 12px 15px;
+        text-align: center;
+        border-bottom: 1px solid var(--table-border);
+        color: var(--table-text);
+    }
+    
+    .reports-table thead th {
+        background: var(--table-header-bg);
+        color: var(--table-header-text);
+        font-weight: 600;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    
+    .reports-table tbody tr {
+        background: var(--table-row-bg);
+        transition: background 0.3s ease;
+    }
+    
+    .reports-table tbody tr:hover {
+        background: var(--table-row-hover);
+    }
+    
+    .reports-table .no-data {
+        text-align: center;
+        padding: 2rem !important;
+        color: var(--text-secondary);
+        font-style: italic;
+    }
+    
+    .file-btn {
+        background: var(--success-gradient);
+        color: white;
+        border: none;
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .file-btn:hover {
+        transform: scale(1.05);
+    }
+    
+    /* Summary Grid */
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+        padding: 1.5rem;
+    }
+    
+    .summary-item {
+        display: flex;
+        align-items: center;
+        background: var(--card-bg);
+        border-radius: 15px;
+        padding: 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .summary-item:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-light);
+    }
+    
+    .summary-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 1rem;
+        font-size: 1.2rem;
+        color: white;
+    }
+    
+    .summary-icon.hemoglobin { background: linear-gradient(135deg, #007bff 0%, #0056b3 100%); }
+    .summary-icon.rbc { background: linear-gradient(135deg, #6f42c1 0%, #e83e8c 100%); }
+    .summary-icon.wbc { background: linear-gradient(135deg, #007bff 0%, #6f42c1 100%); }
+    .summary-icon.platelets { background: linear-gradient(135deg, #e83e8c 0%, #fd7e14 100%); }
+    .summary-icon.cholesterol { background: linear-gradient(135deg, #0056b3 0%, #fd7e14 100%); }
+    .summary-icon.blood-sugar { background: linear-gradient(135deg, #28a745 0%, #20c997 100%); }
+    
+    .summary-content h3 {
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+        margin-bottom: 0.3rem;
+        font-weight: 500;
+    }
+    
+    .summary-content p {
+        font-size: 1.1rem;
+        color: var(--text-primary);
+        font-weight: 600;
+        margin: 0;
+    }
+    
+    /* Charts Container */
+    .charts-container {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+        padding: 1.5rem;
+        max-height: 400px;
+        overflow-y: auto;
+    }
+    
+    .chart-card {
+        background: var(--card-bg);
+        border-radius: 15px;
+        padding: 1rem;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+    
+    .chart-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-light);
+    }
+    
+    .chart-card h4 {
+        font-size: 1rem;
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+    }
+    
+    .chart-container {
+        height: 120px;
+        position: relative;
+    }
+    
+    .chart-canvas {
+        width: 100%;
+        height: 100%;
+    }
+    
+    .chart-label {
+        margin-top: 0.5rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        font-size: 0.9rem;
+    }
+    
+    /* Responsive Design */
+    @media (max-width: 1200px) {
+        .top-section {
+            grid-template-columns: 1fr;
+        }
+        
+        .charts-grid {
+            grid-template-columns: repeat(2, 1fr);
+            max-height: 500px;
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .header h1 {
+            font-size: 2rem;
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+        }
+        
+        .nav-buttons {
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .nav-btn {
+            width: 100px;
+            height: 100px;
+        }
+        
+        .summary-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .charts-grid {
+            grid-template-columns: 1fr;
+            max-height: 700px;
+        }
+        
+        .controls {
+            flex-direction: column;
+        }
+        
+        .theme-toggle {
+            top: 10px;
+            right: 10px;
+            width: 40px;
+            height: 40px;
+            font-size: 1rem;
+        }
+    }
+</style>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    // Theme Toggle Functionality
+    const themeToggle = document.getElementById('themeToggle');
+    const htmlElement = document.documentElement;
+    
+    // Check for saved theme preference or default to light
+    const currentTheme = localStorage.getItem('theme') || 'light';
+    htmlElement.setAttribute('data-theme', currentTheme);
+    
+    // Update icon based on current theme
+    updateThemeIcon(currentTheme);
+    
+    themeToggle.addEventListener('click', function() {
+        // Get current theme
+        const currentTheme = htmlElement.getAttribute('data-theme');
+        
+        // Determine new theme
+        const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+        
+        // Apply new theme
+        htmlElement.setAttribute('data-theme', newTheme);
+        
+        // Save theme preference
+        localStorage.setItem('theme', newTheme);
+        
+        // Update icon
+        updateThemeIcon(newTheme);
+    });
+    
+    function updateThemeIcon(theme) {
+        const icon = themeToggle.querySelector('i');
+        if (theme === 'light') {
+            icon.className = 'fas fa-moon';
+        } else {
+            icon.className = 'fas fa-sun';
+        }
+    }
+    
+    // Chart.js code
+    const reports_json = '{{ reports_json|escapejs }}';
+    const reports_all = JSON.parse(reports_json);
+
+    const last5 = reports_all.slice(0,5);
+
+    function avgOf(field) {
+      let sum = 0, count = 0;
+      last5.forEach(r => {
+        const v = r[field];
+        if (v !== null && v !== undefined && v !== "") { sum += Number(v); count++; }
+      });
+      return count === 0 ? 0 : (sum / count);
+    }
+
+    const ranges = {
+      hemoglobin: { min: 13, max: 17, unit: 'g/dL', maxDisplay: 20 },
+      rbc:       { min: 4.5, max: 5.9, unit: '', maxDisplay: 8 },
+      wbc:       { min: 4000, max: 11000, unit: '/µL', maxDisplay: 20000 },
+      platelets: { min: 150000, max: 450000, unit: '/µL', maxDisplay: 600000 },
+      cholesterol:{ min: 0, max: 200, unit: 'mg/dL', maxDisplay: 300 },
+      blood_sugar:{ min: 70, max: 140, unit: 'mg/dL', maxDisplay: 300 }
+    };
+
+    function createDoughnut(canvasId, avgValue, key) {
+      const ctx = document.getElementById(canvasId);
+      if (!ctx) return null;
+
+      const rng = ranges[key];
+      const max = rng ? rng.maxDisplay : (avgValue * 2 || 100);
+      let remainder = Math.max(max - avgValue, 0.01);
+
+      let isRisk = false;
+      if (rng) {
+        if (avgValue === 0) { isRisk = false; }
+        else isRisk = (avgValue < rng.min || avgValue > rng.max);
+      }
+      const color = isRisk ? '#ef4444' : '#10b981';
+      const data = [avgValue, remainder];
+
+      const chart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Avg', ''],
+          datasets: [{
+            data: data,
+            backgroundColor: [color, '#e6eefc'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          cutout: '60%',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  if (context.dataIndex === 0) {
+                    return context.label + ': ' + Number(avgValue).toLocaleString() + ' ' + (rng ? rng.unit : '');
+                  }
+                  return '';
+                }
+              }
+            }
+          }
+        }
+      });
+
+      return { chart, isRisk };
+    }
+
+    function updateLabel(elementId, avg, key, chartObj) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const rng = ranges[key];
+      let status = 'No data';
+      if (avg === 0) {
+        status = 'No recent data';
+      } else {
+        if (rng && avg < rng.min) status = '⚠️ Low';
+        else if (rng && avg > rng.max) status = '⚠️ High';
+        else status = '✅ Normal';
+      }
+      el.textContent = `${avg.toLocaleString()} ${rng ? rng.unit : ''} — ${status}`;
+    }
+
+    // Create charts dynamically based on chart_fields
+    Object.keys(chart_fields).forEach(field => {
+      let avgValue = avgOf(field);
+      let precision = 2; // Default precision
+
+      // Adjust precision for specific fields
+      if (['wbc', 'platelets'].includes(field)) {
+        precision = 0;
+      } else if (['rbc'].includes(field)) {
+        precision = 1; // Assuming 1 decimal for RBC
+      }
+
+      const avg = Number(avgValue.toFixed(precision));
+      const canvasId = `chart_${field.replace('-', '_')}`;
+      const labelId = `lbl_${field.replace('-', '_')}`;
+      const chartObj = createDoughnut(canvasId, avg, field);
+      updateLabel(labelId, avg, field, chartObj);
+    });
+
+    // CSV Download functionality
+    document.getElementById('downloadPredCsv')?.addEventListener('click', function() {
+      if (!reports_all || reports_all.length === 0) {
+        alert('No reports to export.');
+        return;
+      }
+      const headers = ['id','uploaded_at'].concat(Object.keys(table_fields), ['prediction']);
+      const rows = reports_all.map(r => [
+        r.id,
+        r.uploaded_at,
+        ...Object.keys(table_fields).map(field => r[field] === null ? '' : r[field]),
+        r.prediction ? r.prediction.replace(/"/g,'""') : ''
+      ]);
+
+      const csv = [headers.join(',')].concat(rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(','))).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'predicted_reports_all.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    // Per-row download
+    document.querySelectorAll('.download-row').forEach(btn => {
+      btn.addEventListener('click', function(){
+        const id = this.dataset.id;
+        const headers = ['id','uploaded_at'].concat(Object.keys(table_fields), ['prediction']);
+        const rowData = [
+          `"${id}"`,
+          `"${this.closest('tr').querySelector('td').textContent.trim()}"`,
+          ...Object.keys(table_fields).map(field => `"${this.dataset[field] || ''}"`),
+          `"${(this.dataset.prediction || '').replace(/"/g,'""')}"`
+        ];
+        const csv = [headers.join(','), rowData.join(',')].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `predicted_report_${id}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+    });
+</script>
+
+{% endblock %}

@@ -1,0 +1,594 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<style>
+    /* Base Styles */
+    body {
+        background: linear-gradient(135deg, #007bff 0%, #0056b3 25%, #6f42c1 50%, #e83e8c 75%, #fd7e14 100%);
+        min-height: 100vh;
+        font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        position: relative;
+        transition: background 0.3s ease;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+    }
+
+    body::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M 15 0 L 0 0 0 15" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+        opacity: 0.4;
+        transition: opacity 0.3s ease;
+    }
+
+
+
+    .main-content {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: calc(100vh - 70px);
+        margin-top: -57px;
+        padding: 1rem;
+    }
+
+    .register-container {
+        position: relative;
+        max-width: 600px;
+        width: 90%;
+        padding: 1.5rem;
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 16px;
+        box-shadow: 0 15px 35px rgba(0, 123, 255, 0.2);
+        transition: background 0.3s ease, box-shadow 0.3s ease;
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        max-height: 90vh;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(111, 66, 193, 0.5) transparent;
+        margin: auto;
+    }
+
+    .register-container::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .register-container::-webkit-scrollbar-thumb {
+        background-color: rgba(111, 66, 193, 0.5);
+        border-radius: 3px;
+    }
+
+    .logo-section {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+
+    .logo {
+        font-size: 2rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #2b00ff 0%, #fe1111 50%, #cfff10 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-bottom: 0.3rem;
+    }
+
+    .logo-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .tagline {
+        color: #6c757d;
+        font-size: 0.8rem;
+        margin-bottom: 0.8rem;
+        text-align: center;
+    }
+
+    .form-title {
+        font-weight: 700;
+        color: #343a40;
+        margin-bottom: 1rem;
+        text-align: center;
+        font-size: 1.3rem;
+    }
+
+    .form-floating {
+        margin-bottom: 0.8rem;
+        position: relative;
+    }
+
+    .form-control {
+        border-radius: 8px;
+        border: 1px solid #e0e0e0;
+        padding: 0.8rem 0.9rem;
+        font-size: 0.9rem;
+        height: auto;
+        transition: all 0.3s ease;
+    }
+
+    .form-control:focus {
+        border-color: #6f42c1;
+        box-shadow: 0 0 0 0.15rem rgba(111, 66, 193, 0.25);
+    }
+
+    .form-floating label {
+        color: #6c757d;
+        padding: 0.8rem 0.9rem;
+        font-size: 0.9rem;
+    }
+
+    .form-floating .form-control:focus ~ label,
+    .form-floating .form-control:not(:placeholder-shown) ~ label {
+        color: #6f42c1;
+        transform: scale(0.85) translateY(-1.2rem);
+    }
+
+    .btn-register {
+        background: linear-gradient(135deg, #6f42c1, #e83e8c);
+        color: white;
+        font-weight: 600;
+        border: none;
+        border-radius: 10px;
+        padding: 0.8rem;
+        width: 100%;
+        box-shadow: 0 4px 15px rgba(111, 66, 193, 0.4);
+        transition: all 0.3s ease;
+        margin-top: 0.8rem;
+        font-size: 0.95rem;
+    }
+
+    .btn-register:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 8px 20px rgba(111, 66, 193, 0.6);
+        color: white;
+    }
+
+    .login-link {
+        text-align: center;
+        margin-top: 1rem;
+        color: #6c757d;
+        font-size: 0.85rem;
+    }
+
+    .login-link a {
+        color: #6f42c1;
+        font-weight: 600;
+        text-decoration: none;
+        transition: color 0.3s ease;
+    }
+
+    .login-link a:hover {
+        color: #e83e8c;
+    }
+
+    .form-check-input:checked {
+        background-color: #6f42c1;
+        border-color: #6f42c1;
+    }
+
+    .form-check-input:focus {
+        border-color: #6f42c1;
+        box-shadow: 0 0 0 0.25rem rgba(111, 66, 193, 0.25);
+    }
+
+    .form-check-label a {
+        color: #6f42c1;
+        text-decoration: none;
+        font-size: 0.85rem;
+    }
+
+    .form-check-label a:hover {
+        color: #e83e8c;
+        text-decoration: underline;
+    }
+
+    /* Password strength indicator */
+    .password-strength {
+        margin-top: 3px;
+        font-size: 0.75rem;
+        height: 16px;
+    }
+
+    .strength-weak {
+        color: #dc3545;
+    }
+
+    .strength-medium {
+        color: #ffc107;
+    }
+
+    .strength-strong {
+        color: #28a745;
+    }
+
+    .error-message, .success-message {
+        padding: 8px;
+        margin: 10px 0;
+        border-radius: 8px;
+        display: none;
+        font-weight: 500;
+        font-size: 0.85rem;
+    }
+
+    .error-message {
+        background-color: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+
+    .success-message {
+        background-color: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+
+    /* Theme Toggle Button */
+    .theme-toggle {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        z-index: 100;
+    }
+
+    #theme-toggle {
+        background: rgba(255, 255, 255, 0.3);
+        border: none;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        color: #333;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        backdrop-filter: blur(5px);
+    }
+
+    #theme-toggle:hover {
+        background: rgba(255, 255, 255, 0.5);
+        transform: scale(1.1);
+    }
+
+    /* Dark Theme Styles */
+    body.dark-theme {
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 25%, #0f3460 50%, #533483 75%, #7209b7 100%);
+        color: #f0f0f0;
+    }
+
+    body.dark-theme::before {
+        opacity: 0.2;
+    }
+
+
+
+    body.dark-theme .register-container {
+        background: rgba(0, 0, 0, 0.361);
+        color: #f0f0f0;
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    body.dark-theme .form-title {
+        color: #f0f0f0;
+    }
+
+    body.dark-theme .tagline {
+        color: #aaa;
+    }
+
+    body.dark-theme .form-control {
+        background-color: #444;
+        color: #f0f0f0;
+        border-color: #555;
+    }
+
+    body.dark-theme .form-control:focus {
+        background-color: #444;
+        color: #f0f0f0;
+        border-color: #7209b7;
+        box-shadow: 0 0 0 0.15rem rgba(114, 9, 183, 0.25);
+    }
+
+    body.dark-theme .form-floating label {
+        color: #aaa;
+    }
+
+    body.dark-theme .form-floating .form-control:focus ~ label,
+    body.dark-theme .form-floating .form-control:not(:placeholder-shown) ~ label {
+        color: #a8dadc;
+    }
+
+    body.dark-theme .btn-register {
+        background: linear-gradient(135deg, #4a0e4e 0%, #810034 100%);
+        box-shadow: 0 4px 15px rgba(129, 0, 52, 0.4);
+    }
+
+    body.dark-theme .btn-register:hover {
+        background: linear-gradient(135deg, #a00344 100%, #a00344 100%);
+        box-shadow: 0 8px 20px rgba(31, 255, 10, 0.744);
+    }
+
+    body.dark-theme .login-link {
+        color: #aaa;
+    }
+
+    body.dark-theme .login-link a {
+        color: #a8dadc;
+    }
+
+    body.dark-theme .login-link a:hover {
+        color: #e83e8c;
+    }
+
+    body.dark-theme .form-check-input:checked {
+        background-color: #7209b7;
+        border-color: #7209b7;
+    }
+
+    body.dark-theme .form-check-input:focus {
+        border-color: #7209b7;
+        box-shadow: 0 0 0 0.25rem rgba(114, 9, 183, 0.25);
+    }
+
+    body.dark-theme .form-check-label a {
+        color: #a8dadc;
+    }
+
+    body.dark-theme .form-check-label a:hover {
+        color: #e83e8c;
+    }
+
+    body.dark-theme #theme-toggle {
+        background: rgba(0, 0, 0, 0.3);
+        color: #f0f0f0;
+    }
+
+    body.dark-theme #theme-toggle:hover {
+        background: rgba(255, 255, 255, 0.2);
+    }
+
+    body.dark-theme .error-message {
+        background-color: #721c24;
+        color: #f8d7da;
+        border: 1px solid #a52a2a;
+    }
+
+    body.dark-theme .success-message {
+        background-color: #155724;
+        color: #d4edda;
+        border: 1px solid #2d6a2d;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .register-container {
+            padding: 1.2rem;
+            width: 95%;
+            max-height: 95vh;
+        }
+
+        .logo {
+            font-size: 1.7rem;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+        }
+
+        .form-title {
+            font-size: 1.2rem;
+        }
+
+        .form-control, .form-floating label {
+            font-size: 0.85rem;
+        }
+    }
+</style>
+
+<!-- Font Awesome CDN for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+
+<!-- Default Navbar -->
+
+
+<!-- Theme Toggle Button -->
+<button class="theme-toggle" id="themeToggle" style="display:none; pointer-events:none; visibility:hidden;">
+    <i class="fas fa-moon"></i>
+</button>
+
+<!-- Main Content -->
+<div class="main-content">
+    <!-- Register Container -->
+    <div class="register-container">
+        <!-- Logo -->
+        <div class="logo-section">
+            <div class="logo">
+                <div class="logo-icon"><i class="fas fa-microscope"></i></div>
+                LabLens
+            </div>
+            <p class="tagline">Advanced Laboratory Management System</p>
+        </div>
+
+        <h3 class="form-title">Create Your Account</h3>
+
+        <!-- Form -->
+        <form id="registerForm" method="post" action="{% url 'register' %}">
+            {% csrf_token %}
+            
+            <div class="row g-2">
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input type="text" class="form-control" id="firstName" name="first_name"
+                            placeholder="First Name">
+                        <label for="firstName"><i class="fas fa-user me-2"></i>First Name</label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input type="text" class="form-control" id="lastName" name="last_name" placeholder="Last Name">
+                        <label for="lastName"><i class="fas fa-user me-2"></i>Last Name</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-2">
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input type="email" class="form-control" id="email" name="email" placeholder="Email Address">
+                        <label for="email"><i class="fas fa-envelope me-2"></i>Email Address</label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input type="tel" class="form-control" id="phone" name="phone" placeholder="Phone Number">
+                        <label for="phone"><i class="fas fa-phone me-2"></i>Phone Number</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-2">
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input type="password" class="form-control" id="password" name="password" placeholder="Password">
+                        <label for="password"><i class="fas fa-lock me-2"></i>Password</label>
+                    </div>
+                    <div class="password-strength" id="passwordStrength"></div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input type="password" class="form-control" id="confirmPassword" name="confirm_password"
+                            placeholder="Confirm Password">
+                        <label for="confirmPassword"><i class="fas fa-lock me-2"></i>Confirm Password</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row g-2">
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input type="date" class="form-control" id="dateOfBirth" name="date_of_birth">
+                        <label for="dateOfBirth"><i class="fas fa-calendar me-2"></i>Date of Birth</label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <select class="form-control" id="gender" name="gender">
+                            <option value="">Select Gender</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                        </select>
+                        <label for="gender"><i class="fas fa-venus-mars me-2"></i>Gender</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-check mb-2 mt-1">
+                <input class="form-check-input" type="checkbox" id="terms" name="terms">
+                <label class="form-check-label" for="terms">
+                    I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>
+                </label>
+            </div>
+
+            <div class="error-message" id="registerError"></div>
+            <div class="success-message" id="registerSuccess"></div>
+
+            <button type="submit" class="btn btn-register">
+                <i class="fas fa-user-plus me-2"></i>Create Account
+            </button>
+            
+            {% if error %}
+            <div class="error-message" style="display:block;">{{ error }}</div>
+            {% endif %}
+            {% if success %}
+            <div class="success-message" style="display:block;">{{ success }}</div>
+            {% endif %}
+        </form>
+        
+        <div class="login-link">
+            Already have an account?
+            <a href="{% url 'login' %}">Sign in here</a>
+        </div>
+    </div>
+</div>
+
+<script>
+    const form = document.getElementById('registerForm');
+    const password = document.getElementById('password');
+    const confirmPassword = document.getElementById('confirmPassword');
+    const passwordStrength = document.getElementById('passwordStrength');
+    const registerError = document.getElementById('registerError');
+    const themeToggle = document.getElementById('theme-toggle');
+    const body = document.body;
+    const icon = themeToggle.querySelector('i');
+
+    // Check for saved theme preference or default to light
+    const currentTheme = localStorage.getItem('theme') || 'light';
+    if (currentTheme === 'dark') {
+        body.classList.add('dark-theme');
+        icon.classList.remove('fa-moon');
+        icon.classList.add('fa-sun');
+    }
+
+    // Theme toggle functionality
+    themeToggle.addEventListener('click', function() {
+        body.classList.toggle('dark-theme');
+
+        if (body.classList.contains('dark-theme')) {
+            icon.classList.remove('fa-moon');
+            icon.classList.add('fa-sun');
+            localStorage.setItem('theme', 'dark');
+        } else {
+            icon.classList.remove('fa-sun');
+            icon.classList.add('fa-moon');
+            localStorage.setItem('theme', 'light');
+        }
+    });
+
+    // Password strength
+    password.addEventListener('input', function() {
+        const value = this.value;
+        let strength = '', cls = '';
+        if (value.length < 6) {
+            strength = 'Too short';
+            cls = 'strength-weak';
+        } else if (value.length < 8 || !/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(value)) {
+            strength = 'Medium password';
+            cls = 'strength-medium';
+        } else {
+            strength = 'Strong ✓';
+            cls = 'strength-strong';
+        }
+        passwordStrength.textContent = strength;
+        passwordStrength.className = 'password-strength ' + cls;
+    });
+
+    // Only block submit if passwords don't match
+    form.addEventListener('submit', function(e) {
+        if (password.value !== confirmPassword.value) {
+            e.preventDefault();
+            registerError.textContent = 'Passwords do not match';
+            registerError.style.display = 'block';
+        }
+    });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% endblock %}

@@ -1,0 +1,500 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+
+<link rel="stylesheet" href="{% static 'css/login.css' %}">
+
+<div class="main-container">
+    <!-- Left: Login -->
+    <div class="login-container">
+        <div class="logo">
+            <div class="logo-icon"><i class="fas fa-microscope"></i></div>LabLens
+        </div>
+        <p class="text-center text-muted mb-4">Advanced Laboratory Management System</p>
+        <h3 class="form-title text-center mb-4" style="color: #fe1111;">Welcome Back</h3>
+
+        <form method="POST" action="{% url 'login' %}">
+            {% csrf_token %}
+            <div class="form-floating">
+                <input type="text" class="form-control {% if error %}is-invalid{% endif %}" id="username"
+                       name="username" placeholder="Username" required>
+                <label for="username"><i class="fas fa-user me-2"></i>Username or Email</label>
+            </div>
+            <div class="form-floating">
+                <input type="password" class="form-control {% if error %}is-invalid{% endif %}" id="password"
+                       name="password" placeholder="Password" required>
+                <label for="password"><i class="fas fa-lock me-2"></i>Password</label>
+            </div>
+            
+            {% if error %}
+            <div class="text-danger mt-2">{{ error }}</div>
+            {% endif %}
+            <br>
+            
+            <button type="submit" class="btn btn-login">
+                <i class="fas fa-sign-in-alt me-2"></i>Login
+            </button>
+        </form>
+        
+        <div class="register-link text-center mt-4">
+            Don't have an account? <a href="{% url 'register' %}">Create one here</a>
+        </div>
+    </div>
+
+    <!-- Right: Info Section -->
+    <div class="info-container">
+        <div class="info-content">
+            <div class="info-header">
+                <h2><i class="fas fa-flask me-2"></i> Smart Blood Report Analyzer</h2>
+                <div class="animated-line"></div>
+            </div>
+            
+            <div class="info-features">
+                <div class="feature-item">
+                    <div class="feature-icon">
+                        <i class="fas fa-upload"></i>
+                    </div>
+                    <div class="feature-text">
+                        <h4>Upload Your Report</h4>
+                        <p>Simply upload your blood test report in any format</p>
+                    </div>
+                </div>
+                
+                <div class="feature-item">
+                    <div class="feature-icon">
+                        <i class="fas fa-magic"></i>
+                    </div>
+                    <div class="feature-text">
+                        <h4>Extract Data</h4>
+                        <p>Our advanced AI extracts and analyzes key health indicators</p>
+                    </div>
+                </div>
+                
+                <div class="feature-item">
+                    <div class="feature-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="feature-text">
+                        <h4>Get Insights</h4>
+                        <p>Receive clear, easy-to-understand health predictions instantly</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="info-footer">
+                <p class="gradient-text">Turning complex data into actionable health insights</p>
+                <div class="testimonial">
+                    <i class="fas fa-quote-left"></i>
+                    <p>"LabLens helped me understand my blood results in minutes!"</p>
+                    <div class="testimonial-author">- Dr. S Sreesh</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Theme Toggle Functionality
+    const themeToggle = document.getElementById('theme-toggle');
+    const body = document.body;
+    const themeIcon = themeToggle.querySelector('i');
+    
+    // Check for saved theme preference or default to light
+    const currentTheme = localStorage.getItem('theme') || 'light';
+    if (currentTheme === 'dark') {
+        body.classList.add('dark-theme');
+        themeIcon.classList.remove('fa-moon');
+        themeIcon.classList.add('fa-sun');
+    }
+    
+    themeToggle.addEventListener('click', () => {
+        body.classList.toggle('dark-theme');
+        
+        // Update the icon
+        if (body.classList.contains('dark-theme')) {
+            themeIcon.classList.remove('fa-moon');
+            themeIcon.classList.add('fa-sun');
+            localStorage.setItem('theme', 'dark');
+        } else {
+            themeIcon.classList.remove('fa-sun');
+            themeIcon.classList.add('fa-moon');
+            localStorage.setItem('theme', 'light');
+        }
+    });
+</script>
+
+<style>
+    /* Base Styles */
+    body {
+        background: linear-gradient(135deg, #0a75e8 0%, #0056b3 25%, #6f42c1 50%, #e83e8c 75%, #8d5221 100%);
+        min-height: 100vh;
+        font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        transition: background 0.3s ease;
+    }
+
+    body::before {
+        content: '';
+        position: absolute; 
+        inset: 0;
+        background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M 15 0 L 0 0 0 15" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+        opacity: 0.4;
+        transition: opacity 0.3s ease;
+    }
+.main-container {
+    flex: 1;
+    display: flex;
+    align-items: flex-start; /* 👈 Push content to the top */
+    justify-content: center; /* 👈 Still center horizontally */
+    padding: 2rem;
+    padding-top: 10px; /* Adjust based on your navbar height */
+    z-index: 10;
+}
+
+
+    .login-container {
+        position: relative;
+        max-width: 400px;
+        width: 90%;
+        padding: 3rem 2.5rem;
+        background: rgba(255, 255, 255, 0.98);
+        border-radius: 24px;
+        box-shadow: 0 25px 50px rgba(0, 123, 255, 0.2);
+        transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .info-container {
+        max-width: 600px;
+        width: 100%;
+        padding: 2.5rem;
+        margin-left: 2rem;
+        background: rgba(255, 255, 255, 0.855);
+        border-radius: 20px;
+        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.15);
+        overflow: hidden;
+        max-height: 800px;
+        transition: transform 0.4s ease, box-shadow 0.3s ease, background 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .info-container:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 35px rgba(0, 123, 255, 0.3);
+    }
+
+    .info-content {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+
+    .info-header {
+        margin-bottom: 2rem;
+        text-align: center;
+    }
+
+    .info-header h2 {
+        font-size: 2rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #007bff 0%, #dc3545 50%, #28a745 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.5rem;
+    }
+
+    .animated-line {
+        height: 4px;
+        width: 80px;
+        background: linear-gradient(90deg, #007bff, #dc3545, #28a745);
+        border-radius: 2px;
+        margin: 0 auto;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .animated-line::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100%;
+        width: 30%;
+        background: rgba(255, 255, 255, 0.7);
+        border-radius: 2px;
+        animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(400%); }
+    }
+
+    .info-features {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .feature-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+        padding: 1rem;
+        border-radius: 12px;
+        background: rgba(0, 123, 255, 0.05);
+        transition: all 0.3s ease;
+    }
+
+    .feature-item:hover {
+        background: rgba(0, 123, 255, 0.1);
+        transform: translateX(5px);
+    }
+
+    .feature-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #007bff, #0056b3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.2rem;
+        flex-shrink: 0;
+    }
+
+    .feature-text h4 {
+        font-size: 1.1rem;
+        margin-bottom: 0.3rem;
+        color: #333;
+    }
+
+    .feature-text p {
+        font-size: 0.9rem;
+        color: #666;
+        margin: 0;
+    }
+
+    .info-footer {
+        margin-top: auto;
+        text-align: center;
+    }
+
+    .gradient-text {
+        font-weight: 600;
+        background: linear-gradient(90deg, #007bff, #dc3545, #28a745);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 1.5rem;
+    }
+
+    .testimonial {
+        background: rgba(0, 123, 255, 0.05);
+        border-radius: 12px;
+        padding: 1.2rem;
+        position: relative;
+        font-style: italic;
+    }
+
+    .testimonial i {
+        color: #007bff;
+        font-size: 1.2rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .testimonial p {
+        margin: 0 0 0.5rem;
+        color: #555;
+    }
+
+    .testimonial-author {
+        font-weight: 600;
+        color: #333;
+        text-align: right;
+        font-style: normal;
+    }
+
+    .logo {
+        font-size: 2.4rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #2b00ff 0%, #fe1111 50%, #cfff10 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .5rem;
+        margin-bottom: 1rem;
+    }
+
+    .logo-icon {
+        width: 45px;
+        height: 45px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .form-floating {
+        margin-bottom: 1.3rem;
+    }
+
+    .btn-login {
+        background: linear-gradient(135deg, #007bff, #0056b3);
+        color: white;
+        font-weight: 600;
+        border: none;
+        border-radius: 14px;
+        padding: 1rem;
+        width: 100%;
+        box-shadow: 0 6px 20px rgba(0, 123, 255, .4);
+        transition: all 0.3s ease;
+    }
+
+    .btn-login:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 30px rgba(40, 167, 69, 0.6);
+        color: white;
+        background: linear-gradient(135deg, #218838 0%, #1e7e34 100%);
+    }
+
+    .is-invalid {
+        border-color: #dc3545 !important;
+        box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, .25);
+    }
+
+    .text-danger {
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+
+    /* Theme Toggle Button */
+    .theme-toggle {
+        position: absolute;
+        top: 50px;
+        right: 20px;
+        z-index: 100;
+    }
+
+    #theme-toggle {
+        background: rgba(255, 255, 255, 0.2);
+        border: none;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        color: #333;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    #theme-toggle:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: scale(1.1);
+    }
+
+    /* Dark Theme Styles */
+    body.dark-theme {
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 25%, #0f3460 50%, #533483 75%, #7209b7 100%);
+        color: #f0f0f0;
+    }
+
+    body.dark-theme::before {
+        opacity: 0.2;
+    }
+
+    body.dark-theme .login-container {
+        background: rgba(0, 0, 0, 0.258);
+        color: #f0f0f0;
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.4);
+    }
+
+    body.dark-theme .info-container {
+        background: rgba(30, 30, 30, 0.668);
+        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
+    }
+
+    body.dark-theme .feature-item {
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    body.dark-theme .feature-item:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    body.dark-theme .feature-text h4 {
+        color: #f0f0f0;
+    }
+
+    body.dark-theme .feature-text p {
+        color: #ccc;
+    }
+
+    body.dark-theme .testimonial {
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    body.dark-theme .testimonial p {
+        color: #ccc;
+    }
+
+    body.dark-theme .testimonial-author {
+        color: #f0f0f0;
+    }
+
+    body.dark-theme .form-control {
+        background-color: #444;
+        color: #f0f0f0;
+        border-color: #555;
+    }
+
+    body.dark-theme .form-control:focus {
+        background-color: #444;
+        color: #f0f0f0;
+        border-color: #7209b7;
+        box-shadow: 0 0 0 0.2rem rgba(114, 9, 183, 0.25);
+    }
+
+    body.dark-theme .form-floating label {
+        color: #aaa;
+    }
+
+    body.dark-theme .form-floating .form-control:focus ~ label,
+    body.dark-theme .form-floating .form-control:not(:placeholder-shown) ~ label {
+        color: #f0f0f0;
+    }
+
+    body.dark-theme .btn-login:hover {
+        background: linear-gradient(135deg, #4a0e4e 0%, #810034 100%);
+        box-shadow: 0 12px 30px rgba(129, 0, 52, 0.6);
+    }
+
+    body.dark-theme #theme-toggle {
+        background: rgba(0, 0, 0, 0.1);
+        color: #f0f0f0;
+    }
+
+    body.dark-theme #theme-toggle:hover {
+        background: rgba(255, 255, 255, 0.2);
+    }
+
+    body.dark-theme .text-muted {
+        color: #aaa !important;
+    }
+</style>
+
+{% endblock %}

@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_filters %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/report_result.css' %}">
+
+<div class="floating-orb orb-1"></div>
+<div class="floating-orb orb-2"></div>
+<div class="floating-orb orb-3"></div>
+
+<button class="theme-toggle" id="themeToggle" style="display:none; pointer-events:none; visibility:hidden;">
+    <i class="fas fa-moon"></i>
+</button>
+
+
+<div class="container results-wrapper">
+    <!-- Header Section -->
+    <div class="header">
+        <div class="header-icon">
+            <i class="fas fa-file-medical-alt"></i>
+        </div>
+        <h1>Report Analysis Results</h1>
+        <p>Comprehensive breakdown of your medical report data</p>
+    </div>
+
+    <!-- Results Grid -->
+    <div class="results-grid">
+        <!-- Report Summary Card -->
+        <div class="glass-card results-card">
+            <div class="card-header">
+                <div class="card-header-content">
+                    <div class="card-header-icon">
+                        <i class="fas fa-info-circle"></i>
+                    </div>
+                    <h2>Report Summary</h2>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="results-table">
+                    <tbody>
+                        <tr>
+                            <td><strong>Uploaded Date</strong></td>
+                            <td>{{ uploaded_at|date:"F j, Y, g:i A" }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Prediction</strong></td>
+                            <td>
+                                <span class="badge" style="background-color: {{ ml_result.risk_color }}; color: white; font-size:1.1rem;">
+                                    {{ ml_result.prediction }}
+                                </span>
+                                <span style="margin-left: 10px; font-weight: 600;">
+                                    Confidence: {{ ml_result.confidence }}%
+                                </span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {% if overall_recommendation %}
+        <!-- General Recommendation -->
+        <div class="glass-card results-card">
+            <div class="card-header">
+                <div class="card-header-content">
+                    <div class="card-header-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <h2>Recommendation</h2>
+                </div>
+            </div>
+            <div class="recommendation-content">
+                <p>{{ overall_recommendation }}</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Group-wise Predictions -->
+        {% if group_predictions %}
+        <div class="glass-card results-card">
+            <div class="card-header">
+                <div class="card-header-content">
+                    <div class="card-header-icon">
+                        <i class="fas fa-chart-pie"></i>
+                    </div>
+                    <h2>Group-wise Analysis</h2>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Group</th>
+                            <th>Prediction</th>
+                            <th>Confidence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for group, data in group_predictions.items %}
+                        <tr>
+                            <td><strong>{{ group }}</strong></td>
+                            <td>
+                                {% if data.prediction == "Normal" %}
+                                    <span class="status-badge normal">{{ data.prediction }}</span>
+                                {% elif data.prediction == "No data" %}
+                                    <span class="status-badge unknown">{{ data.prediction }}</span>
+                                {% else %}
+                                    <span class="status-badge abnormal">{{ data.prediction }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ data.confidence }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Extracted Report Values -->
+    <div class="glass-card results-card">
+        <div class="card-header">
+            <div class="card-header-content">
+                <div class="card-header-icon">
+                    <i class="fas fa-notes-medical"></i>
+                </div>
+                <h2>Extracted Report Values</h2>
+            </div>
+        </div>
+
+        {% if field_data %}
+        <div class="compact-table">
+            <div class="table-container">
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Value</th>
+                            <th>Unit</th>
+                            <th>Status</th>
+                            <th>Recommendation</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for field in field_data %}
+                        <tr>
+                            <td>{{ field.key }}</td>
+                            <td><span class="badge">{{ field.value|default:"N/A" }}</span></td>
+                            <td>{{ field.unit }}</td>
+                            <td>
+                                {% if field.status == "Normal" %}
+                                    <span class="status-badge normal">Normal</span>
+                                {% elif field.status == "Low" or field.status == "High" %}
+                                    <span class="status-badge abnormal">{{ field.status }}</span>
+                                {% else %}
+                                    <span class="status-badge unknown">N/A</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if field.recommendation %}
+                                    <span class="recommendation-tip">{{ field.recommendation }}</span>
+                                {% else %}
+                                    &nbsp;
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="no-results">
+            <div class="no-results-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <p>No values detected from the uploaded report.</p>
+            <p class="no-results-subtext">Please try uploading a clearer image or a different file format.</p>
+        </div>
+        {% endif %}
+
+        <div class="action-buttons">
+            <a href="{% url 'upload_report' %}" class="btn-primary">
+                <i class="fas fa-upload"></i> Upload Another Report
+            </a>
+            <a href="{% url 'report_history' %}" class="btn-secondary">
+                <i class="fas fa-history"></i> View Report History
+            </a>
+        </div>
+    </div>
+
+    <!-- Information Cards -->
+    <div class="info-grid">
+        <div class="glass-card info-card">
+            <div class="info-icon accuracy">
+                <i class="fas fa-bullseye"></i>
+            </div>
+            <h3>High Accuracy</h3>
+            <p>Our AI extracts data with 98.5% accuracy, ensuring reliable results for your medical reports</p>
+        </div>
+        <div class="glass-card info-card">
+            <div class="info-icon comprehensive">
+                <i class="fas fa-list-alt"></i>
+            </div>
+            <h3>Comprehensive Analysis</h3>
+            <p>We analyze over 200 different parameters to provide a complete overview of your health</p>
+        </div>
+        <div class="glass-card info-card">
+            <div class="info-icon secure">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <h3>Secure & Private</h3>
+            <p>Your medical data is encrypted and stored securely with HIPAA-compliant protocols</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Theme toggle functionality
+    const themeToggle = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+    const htmlElement = document.documentElement;
+    
+    // Check for saved theme preference or default to light mode
+    const currentTheme = localStorage.getItem('theme') || 'light';
+    htmlElement.setAttribute('data-theme', currentTheme);
+    updateThemeIcon(currentTheme);
+    
+    themeToggle.addEventListener('click', () => {
+        const currentTheme = htmlElement.getAttribute('data-theme');
+        const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+        
+        htmlElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+        updateThemeIcon(newTheme);
+    });
+    
+    function updateThemeIcon(theme) {
+        if (theme === 'dark') {
+            themeIcon.className = 'fas fa-sun';
+            themeToggle.querySelector('span').textContent = 'Light Mode';
+        } else {
+            themeIcon.className = 'fas fa-moon';
+            themeToggle.querySelector('span').textContent = 'Dark Mode';
+        }
+    }
+    
+    // Subtle floating orbs animation
+    document.addEventListener('mousemove', (e) => {
+        const orbs = document.querySelectorAll('.floating-orb');
+        orbs.forEach((orb, index) => {
+            const speed = (index + 1) * 0.0005;
+            const x = e.clientX * speed;
+            const y = e.clientY * speed;
+            orb.style.transform = `translate(${x}px, ${y}px)`;
+        });
+    });
+</script>
+
+{% endblock %}
