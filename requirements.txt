@@ -6,3 +6,4 @@ python-decouple
 joblib
 numpy
 scikit-learn
+gunicorn
