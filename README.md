@@ -73,20 +73,8 @@ A Django-based smart medical assistant that extracts blood test report parameter
 
 ---
 
-## 🌐 Production Hosting
+## 🌐 Hosting
 
-### Hosting on Render (Automated Deployments)
+### Hosting on Render (link)
+https://smart-blood-report-analyzer.onrender.com
 
-1. Sign up on [Render.com](https://render.com/).
-2. Create a new **Web Service** and connect it to your GitHub repository.
-3. Set the following configurations:
-   - **Environment**: `Python`
-   - **Build Command**:
-     ```bash
-     pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
-     ```
-   - **Start Command**:
-     ```bash
-     gunicorn healthapp.wsgi:application
-     ```
-4. Render will deploy it automatically and host it live.
